@@ -1,4 +1,4 @@
-public class ItemDoAcervo {
+public abstract class ItemDoAcervo implements Imprimivel {
     private String titulo;
     private int ano;
     private StatusLivro status;
@@ -40,6 +40,14 @@ public class ItemDoAcervo {
 
     public void setStatus(StatusLivro status) {
         this.status = status;
+    }
+
+    public int getPrazoEmprestimoDias(){
+        return 7;
+    }
+
+    public double getValorMultaPorDiaAtraso(){
+        return 0.5;
     }
 
 }

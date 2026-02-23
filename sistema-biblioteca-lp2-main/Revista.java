@@ -19,4 +19,9 @@ public class Revista extends ItemDoAcervo {
     public String toString() {
         return "Revista '" + getTitulo() + "' (" + getAno() + ") " + edicao + ". Edição - Status: " + getStatus();
     }
+
+    @Override
+    public String formatarParaEtiqueta() {
+        return "ETIQUETA REVISTA - Título: " + getTitulo() + " (Uso Exclusivo no Local)";
+    }
 }

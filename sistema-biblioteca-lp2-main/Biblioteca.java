@@ -21,17 +21,17 @@ public class Biblioteca {
     public void realizarEmprestimo(String idUsuario, String titulo) {
         // 1 - Buscar os objetos usuario e livro
         Usuario usuarioDoEmprestimo = pesquisarUsuarioPorId(idUsuario);
-        if(usuarioDoEmprestimo == null) {
+        if (usuarioDoEmprestimo == null) {
             System.out.println("Erro: usuário não cadastrado.");
             return;
         }
         ItemDoAcervo itemDoEmprestimo = pesquisarItemPorTitulo(titulo);
-        if(itemDoEmprestimo == null) {
+        if (itemDoEmprestimo == null) {
             System.out.println("Erro: item não cadastrado.");
             return;
         }
         // 2 - Validar a regra de negocio (verificar se o livro está disponível)
-        if(itemDoEmprestimo.getStatus() == StatusLivro.EMPRESTADO) {
+        if (itemDoEmprestimo.getStatus() == StatusLivro.EMPRESTADO) {
             System.out.println("Erro: livro já emprestrado.");
             return;
         }
@@ -47,16 +47,17 @@ public class Biblioteca {
         Emprestimo emprestimo = new Emprestimo(itemDoEmprestimo, usuarioDoEmprestimo, dataEmprestimo, dataDevolucaoPrevista);
         registrosDeEmprestimos.add(emprestimo);
         System.out.println("Emprestimo realizado com sucesso!");
-        System.out.println("O item '"+itemDoEmprestimo.getTitulo()
-                +"' foi emprestado para o usuário " + usuarioDoEmprestimo.getNome()
-                +" na data " + emprestimo.getDataEmprestimo()
-                +" e tem de ser devolvido em " + emprestimo.getDataDevolucaoPrevista());
+        System.out.println("O item '" + itemDoEmprestimo.getTitulo()
+                + "' foi emprestado para o usuário " + usuarioDoEmprestimo.getNome()
+                + " na data " + emprestimo.getDataEmprestimo()
+                + " e tem de ser devolvido em " + emprestimo.getDataDevolucaoPrevista());
+
     }
 
     public Emprestimo buscarEmprestimoAtivoPorItem(ItemDoAcervo item) {
         for (Emprestimo emprestimo : registrosDeEmprestimos) {
-            if(emprestimo.getItem().getTitulo().equalsIgnoreCase(item.getTitulo())) {
-                if(emprestimo.getDataDevolucaoReal() == null) {
+            if (emprestimo.getItem().getTitulo().equalsIgnoreCase(item.getTitulo())) {
+                if (emprestimo.getDataDevolucaoReal() == null) {
                     return emprestimo;
                 }
             }
@@ -66,31 +67,31 @@ public class Biblioteca {
 
     public void realizarDevolucao(String titulo) {
         ItemDoAcervo item = pesquisarItemPorTitulo(titulo);
-        if(item == null) {
+        if (item == null) {
             System.out.println("Erro: esse item não está cadastrado.");
             return;
         }
         Emprestimo emprestimo = buscarEmprestimoAtivoPorItem(item);
-        if(emprestimo == null) {
+        if (emprestimo == null) {
             System.out.println("Erro: esse emprestimo não existe.");
             return;
         }
         LocalDate hoje = LocalDate.now();
         long dias = ChronoUnit.DAYS.between(emprestimo.getDataDevolucaoPrevista(), hoje);
 
-        if(dias > 0) {
+        if (dias > 0) {
             double multa = dias * VALOR_MULTA_DIA;
             System.out.println("Item devolvido. Você precisa pagar uma multa de R$" + multa);
         } else {
             System.out.println("Item devolvido.");
         }
-        emprestimo.getItem()    .setStatus(StatusLivro.DISPONIVEL);
+        emprestimo.getItem().setStatus(StatusLivro.DISPONIVEL);
         emprestimo.setDataDevolucaoReal(hoje);
     }
 
     public ItemDoAcervo pesquisarItemPorTitulo(String titulo) {
-        for(ItemDoAcervo item : this.acervo) {
-            if(item.getTitulo().equalsIgnoreCase(titulo)) {
+        for (ItemDoAcervo item : this.acervo) {
+            if (item.getTitulo().equalsIgnoreCase(titulo)) {
                 return item;
             }
         }
@@ -98,8 +99,8 @@ public class Biblioteca {
     }
 
     public Usuario pesquisarUsuarioPorId(String id) {
-        for(Usuario usuario : this.listaDeUsuarios) {
-            if(usuario.getId().equals(id)) {
+        for (Usuario usuario : this.listaDeUsuarios) {
+            if (usuario.getId().equals(id)) {
                 return usuario;
             }
         }
@@ -133,37 +134,71 @@ public class Biblioteca {
     }
 
     public void cadastrarItem(ItemDoAcervo item) {
-        this.acervo.add(item);
-        System.out.println("O item " + item.getTitulo() + " foi cadastrado.");
+        if (item instanceof Validavel) {
+            if (((Validavel) item).validar()) {
+                acervo.add(item);
+                System.out.println("[✓] Sucesso: Item cadastrado -> " + item.getTitulo());
+            } else {
+                System.out.println("[X] Erro de Validação: Verifique os dados do item -> " + item.getTitulo());
+            }
+        } else {
+            // Se o item não precisa ser validado (ex: Revista, DVD), cadastra direto
+            acervo.add(item);
+            System.out.println("[✓] Sucesso: Item sem restrição cadastrado -> " + item.getTitulo());
+        }
     }
 
     public void cadastrarUsuario(Usuario usuario) {
-        this.listaDeUsuarios.add(usuario);
-        System.out.println("O usuário " + usuario.getNome() + " foi cadastrado.");
+        if (usuario instanceof Validavel && ((Validavel) usuario).validar()) {
+            listaDeUsuarios.add(usuario);
+            System.out.println("[Sucesso] Usuário cadastrado: " + usuario.getNome());
+        } else {
+            System.out.println("[Erro] Usuário inválido! Nome deve ter mais de 3 caracteres.");
+        }
     }
 
-    public static void main(String[] args) {
-        Livro livroJavaComoProgramar = new Livro("Java Como Programar", "Deitel", 2014);
-        Livro livroMemoria = new Livro("Memórias Póstumas de Brás Cubas", "Machado de Assis", 1881);
-        Usuario meuUsuario = new Usuario("Thiago", "123");
-        Biblioteca minhaBiblioteca = new Biblioteca();
-        minhaBiblioteca.cadastrarItem(livroJavaComoProgramar);
-        minhaBiblioteca.cadastrarItem(livroMemoria);
-        minhaBiblioteca.cadastrarUsuario(meuUsuario);
-        minhaBiblioteca.listarAcervo();
-        minhaBiblioteca.realizarEmprestimo("123", "Java Como Programar");
-        minhaBiblioteca.listarAcervo();
-        minhaBiblioteca.registrosDeEmprestimos.get(0).setDataDevolucaoPrevista(LocalDate.of(2025, 8, 31));
-        minhaBiblioteca.realizarDevolucao("Java Como Programar");
-        minhaBiblioteca.listarAcervo();
-        System.out.println();
-        //Adicionando Revista
-        Revista revistaVeja = new Revista("Veja - Abril", 2015, 1);
-        minhaBiblioteca.cadastrarItem(revistaVeja);
-        minhaBiblioteca.listarAcervo();
-        DVD dvdReiLeao = new DVD("O Rei Leão", 1994, 89);
-        minhaBiblioteca.cadastrarItem(dvdReiLeao);
-        minhaBiblioteca.listarAcervo();
-        minhaBiblioteca.realizarEmprestimo("123", "O Rei Leão");
+    public void imprimirDocumento(Imprimivel objeto) {
+        System.out.println("==================================");
+        System.out.println(objeto.formatarParaEtiqueta());
+        System.out.println("==================================");
     }
+
+    public class Main {
+        public static void main(String[] args) {
+            Biblioteca bib = new Biblioteca();
+            Livro livroValido = new Livro("Memórias Póstumas de Brás Cubas", "Machado de Assis", 1881, "1234567890123");
+            Livro livroTituloInvalido = new Livro("", "Autor Qualquer", 2020, "1234567890123");
+            Livro livroIsbnInvalido = new Livro("Livro com ISBN ruim", "Autor", 2020, "123");
+
+            Usuario alunoValido = new Aluno("Thiago", "123");
+            Usuario alunoNomeInvalido = new Aluno("Ana", "999");
+
+            System.out.println("\n=== TESTE: CADASTRO COM VALIDACAO ===");
+            bib.cadastrarItem(livroValido);
+            bib.cadastrarItem(livroTituloInvalido);
+            bib.cadastrarItem(livroIsbnInvalido);
+
+            bib.cadastrarUsuario(alunoValido);
+            bib.cadastrarUsuario(alunoNomeInvalido);
+
+            System.out.println("\n=== TESTE: IMPRIMIVEL + imprimirDocumento ===");
+            bib.imprimirDocumento(livroValido);
+            bib.imprimirDocumento(alunoValido);
+
+
+            System.out.println("\n=== TESTE: RESERVA BLOQUEANDO EMPRESTIMO ===");
+            bib.realizarEmprestimo("123", "Memórias Póstumas de Brás Cubas");
+            bib.realizarDevolucao("Memórias Póstumas de Brás Cubas");
+
+            livroValido.reservar();
+            bib.realizarEmprestimo("123", "Memórias Póstumas de Brás Cubas");
+
+            livroValido.cancelarReserva();
+            bib.realizarEmprestimo("123", "Memórias Póstumas de Brás Cubas");
+
+            System.out.println("\n=== ACERVO FINAL ===");
+            bib.listarAcervo();
+        }
+    }
+
 }
